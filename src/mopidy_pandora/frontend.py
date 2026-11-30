@@ -9,7 +9,7 @@ from queue import PriorityQueue
 from typing import TYPE_CHECKING, Any, NamedTuple, override
 
 import pykka
-from mopidy import audio, core
+from mopidy import core
 from mopidy.types import PlaybackState
 
 from mopidy_pandora import listener
@@ -271,7 +271,6 @@ class EventMarker(NamedTuple):
 class EventMonitorFrontend(
     pykka.ThreadingActor,
     core.CoreListener,
-    audio.AudioListener,
     listener.PandoraFrontendListener,
     listener.PandoraBackendListener,
     listener.PandoraPlaybackListener,
