@@ -14,20 +14,16 @@ from requests.utils import quote, unquote
 logger = logging.getLogger(__name__)
 
 
-def with_metaclass(meta, *bases):
-    return meta("NewBase", bases, {})
-
-
-class _PandoraUriMeta(type):
-    def __init__(cls, name, bases, clsdict):
-        super().__init__(name, bases, clsdict)
-        if hasattr(cls, "uri_type"):
-            cls.TYPES[cls.uri_type] = cls
-
-
-class PandoraUri(with_metaclass(_PandoraUriMeta, object)):
+class PandoraUri:
     TYPES: ClassVar[dict[str, type[PandoraUri]]] = {}
     SCHEME = "pandora"
+
+    uri_type: str | None = None
+
+    def __init_subclass__(cls, **kwargs):
+        super().__init_subclass__(**kwargs)
+        if cls.uri_type is not None:
+            cls.TYPES[cls.uri_type] = cls
 
     def __init__(self, uri_type: str | None = None) -> None:
         self.uri_type = uri_type
