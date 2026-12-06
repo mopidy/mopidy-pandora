@@ -351,7 +351,8 @@ class StationCache(LRUCache):
         super().__init__(maxsize, getsizeof=getsizeof)
         self.library = library
 
-    def __missing__(self, station_id):
+    def __missing__(self, key):
+        station_id = key
         if re.match("^([SRCG])", station_id):
             pandora_uri = self.library._create_station_for_token(station_id)  # noqa: SLF001
             station_id = pandora_uri.station_id
