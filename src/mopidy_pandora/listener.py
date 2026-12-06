@@ -1,4 +1,4 @@
-from mopidy import backend, listener
+from mopidy import listener
 
 
 class EventMonitorListener(listener.Listener):
@@ -72,7 +72,7 @@ class PandoraFrontendListener(listener.Listener):
         """
 
 
-class PandoraBackendListener(backend.BackendListener):
+class PandoraBackendListener(listener.Listener):
     """
     Marker interface for recipients of events sent by the backend actor.
 

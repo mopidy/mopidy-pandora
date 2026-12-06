@@ -8,7 +8,7 @@ from pandora.errors import PandoraException
 
 from mopidy_pandora import client, library, playback
 from mopidy_pandora.backend import PandoraBackend
-from mopidy_pandora.library import PandoraLibraryProvider
+from mopidy_pandora.session import PandoraSession
 from tests.conftest import get_backend
 
 
@@ -67,15 +67,15 @@ def test_on_start_logs_in(config):
 
 def test_prepare_next_track_triggers_event(config):
     with mock.patch.object(
-        PandoraLibraryProvider, "get_next_pandora_track", mock.Mock()
-    ) as get_next_pandora_track_mock:
+        PandoraSession, "get_next_track", mock.Mock()
+    ) as get_next_track_mock:
         backend = get_backend(config)
 
         backend.prepare_next_track("id_token_mock")
         track = models.Ref.track(
             name="name_mock", uri="pandora:track:id_token_mock:id_token_mock"
         )
-        get_next_pandora_track_mock.return_value = track
+        get_next_track_mock.return_value = track
         backend._trigger_next_track_available = mock.Mock()
         backend.end_of_tracklist_reached()
 
@@ -85,7 +85,7 @@ def test_prepare_next_track_triggers_event(config):
 def test_process_event_calls_method(config, caplog):
     caplog.set_level(logging.INFO)
     with (
-        mock.patch.object(PandoraLibraryProvider, "lookup_pandora_track", mock.Mock()),
+        mock.patch.object(PandoraSession, "lookup_track", mock.Mock()),
         mock.patch.object(APIClient, "__call__", mock.Mock()) as mock_call,
     ):
         backend = get_backend(config)
@@ -101,8 +101,7 @@ def test_process_event_calls_method(config, caplog):
             "delete_station",
         ]:
             if event == "delete_station":
-                backend.library.refresh = mock.Mock()
-                backend.library.browse = mock.Mock()
+                backend.session = mock.Mock()
 
             backend.process_event(uri_mock, event)
 
@@ -114,9 +113,24 @@ def test_process_event_calls_method(config, caplog):
             assert f"Triggering event '{event}'" in caplog.text
 
 
+def test_delete_station_refreshes_and_loads_the_station_list(config):
+    backend = get_backend(config)
+    backend.api.delete_station = mock.Mock()
+    backend.session = mock.Mock()
+
+    backend.delete_station("pandora:station:id_token_mock:id_token_mock")
+
+    backend.api.delete_station.assert_called_once_with("id_token_mock")
+    assert backend.session.mock_calls == [
+        mock.call.refresh_station_list(),
+        mock.call.reset_skip_limits(),
+        mock.call.get_station_list(),
+    ]
+
+
 def test_process_event_handles_pandora_exception(config, caplog):
     with (
-        mock.patch.object(PandoraLibraryProvider, "lookup_pandora_track", mock.Mock()),
+        mock.patch.object(PandoraSession, "lookup_track", mock.Mock()),
         mock.patch.object(PandoraBackend, "thumbs_up", mock.Mock()) as mock_call,
     ):
         backend = get_backend(config)

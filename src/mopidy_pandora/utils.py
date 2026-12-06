@@ -25,11 +25,6 @@ def run_async(func):
         :return: the created Thread object that the function is running in.
         """
         t = Thread(target=func, args=args, kwargs=kwargs)
-
-        queue = kwargs.get("queue")
-        if queue is not None:
-            t.result_queue = queue
-
         t.start()
         return t
 

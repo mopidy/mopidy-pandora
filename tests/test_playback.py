@@ -7,8 +7,8 @@ from pandora.transport import APITransport
 
 from mopidy_pandora import playback
 from mopidy_pandora.backend import MopidyAPIClient
-from mopidy_pandora.library import PandoraLibraryProvider, TrackCacheItem
 from mopidy_pandora.playback import PandoraPlaybackProvider
+from mopidy_pandora.session import PandoraSession, TrackCacheItem
 from mopidy_pandora.uri import PandoraUri
 
 from . import conftest
@@ -34,9 +34,7 @@ def client_mock():
 def test_change_track_enforces_skip_limit_if_no_track_available(
     provider, playlist_item_mock, caplog
 ):
-    with mock.patch.object(
-        PandoraLibraryProvider, "lookup_pandora_track", return_value=None
-    ):
+    with mock.patch.object(PandoraSession, "lookup_track", return_value=None):
         track = PandoraUri.factory(playlist_item_mock)
 
         provider._trigger_track_unplayable = mock.PropertyMock()
@@ -62,8 +60,8 @@ def test_change_track_enforces_skip_limit_if_no_audio_url(
     provider, playlist_item_mock, caplog
 ):
     with mock.patch.object(
-        PandoraLibraryProvider,
-        "lookup_pandora_track",
+        PandoraSession,
+        "lookup_track",
         return_value=playlist_item_mock,
     ):
         track = PandoraUri.factory(playlist_item_mock)
@@ -94,8 +92,8 @@ def test_change_track_enforces_skip_limit_on_request_exceptions(
 ):
     with (
         mock.patch.object(
-            PandoraLibraryProvider,
-            "lookup_pandora_track",
+            PandoraSession,
+            "lookup_track",
             return_value=playlist_item_mock,
         ),
         mock.patch.object(
@@ -129,9 +127,7 @@ def test_change_track_enforces_skip_limit_on_request_exceptions(
 def test_change_track_fetches_next_track_if_unplayable(
     provider, playlist_item_mock, caplog
 ):
-    with mock.patch.object(
-        PandoraLibraryProvider, "lookup_pandora_track", return_value=None
-    ):
+    with mock.patch.object(PandoraSession, "lookup_track", return_value=None):
         track = PandoraUri.factory(playlist_item_mock)
 
         provider._trigger_track_unplayable = mock.PropertyMock()
@@ -173,25 +169,25 @@ def test_change_track_skips_if_track_not_available_in_buffer(
 def test_change_track_resets_skips_on_success(provider, playlist_item_mock):
     with (
         mock.patch.object(
-            PandoraLibraryProvider,
-            "lookup_pandora_track",
+            PandoraSession,
+            "lookup_track",
             return_value=playlist_item_mock,
         ),
         mock.patch.object(PlaylistItem, "get_is_playable", return_value=True),
     ):
         track = PandoraUri.factory(playlist_item_mock)
 
-        provider._consecutive_track_skips = 1
+        provider.backend.session.consecutive_track_skips = 1
 
         assert provider.change_track(track) is True
-        assert provider._consecutive_track_skips == 0
+        assert provider.backend.session.consecutive_track_skips == 0
 
 
 def test_change_track_triggers_event_on_success(provider, playlist_item_mock):
     with (
         mock.patch.object(
-            PandoraLibraryProvider,
-            "lookup_pandora_track",
+            PandoraSession,
+            "lookup_track",
             return_value=playlist_item_mock,
         ),
         mock.patch.object(PlaylistItem, "get_is_playable", return_value=True),
@@ -206,7 +202,7 @@ def test_change_track_triggers_event_on_success(provider, playlist_item_mock):
 
 def test_translate_uri_returns_audio_url(provider, playlist_item_mock):
     test_uri = "pandora:track:test_station_id:test_token"
-    provider.backend.library.pandora_track_cache[test_uri] = TrackCacheItem(
+    provider.backend.session.track_cache[test_uri] = TrackCacheItem(
         mock.Mock(spec=models.Ref.track), playlist_item_mock
     )
 
