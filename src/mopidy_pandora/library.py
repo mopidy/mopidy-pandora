@@ -21,16 +21,15 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
+ROOT_DIRECTORY = models.Ref.directory(name="Pandora", uri=PandoraUri("directory").uri)
+
 
 class PandoraLibraryProvider(backend.LibraryProvider):
-    ROOT_DIR_NAME = "Pandora"
     GENRE_DIR_NAME = "Browse Genres"
 
     backend: PandoraBackend
 
-    root_directory = models.Ref.directory(
-        name=ROOT_DIR_NAME, uri=PandoraUri("directory").uri
-    )
+    root_directory = ROOT_DIRECTORY
     genre_directory = models.Ref.directory(
         name=GENRE_DIR_NAME, uri=PandoraUri("genres").uri
     )
@@ -39,7 +38,7 @@ class PandoraLibraryProvider(backend.LibraryProvider):
     def browse(self, uri):
         self.backend.session.reset_skip_limits()
 
-        if uri == self.root_directory.uri:
+        if uri == ROOT_DIRECTORY.uri:
             return self._browse_stations()
 
         if uri == self.genre_directory.uri:
@@ -208,7 +207,7 @@ class PandoraLibraryProvider(backend.LibraryProvider):
 
     @override
     def refresh(self, uri=None):
-        if not uri or uri == self.root_directory.uri:
+        if not uri or uri == ROOT_DIRECTORY.uri:
             self.backend.api.get_station_list(force_refresh=True)
         elif uri == self.genre_directory.uri:
             self.backend.api.get_genre_stations(force_refresh=True)
