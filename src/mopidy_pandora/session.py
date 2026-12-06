@@ -29,8 +29,9 @@ class TrackCacheItem(NamedTuple):
 class PandoraSession:
     """The Pandora state that the backend and its providers share."""
 
-    def __init__(self, api: MopidyAPIClient) -> None:
+    def __init__(self, api: MopidyAPIClient, sort_order: str) -> None:
         self.api = api
+        self.sort_order = sort_order.lower()
         self.station_cache = StationCache(self, maxsize=5)
         self.track_cache = LRUCache(maxsize=10)
 
@@ -71,6 +72,33 @@ class PandoraSession:
 
     def refresh_station_list(self):
         self.api.get_station_list(force_refresh=True)
+
+    def get_station_list(self):
+        stations = self.api.get_station_list()
+        if stations:
+            if self.sort_order == "a-z":
+                stations.sort(key=lambda x: x.name, reverse=False)
+
+            self._formatted_station_list(stations)
+        return stations
+
+    def _formatted_station_list(self, station_list):
+        # Find QuickMix stations and move QuickMix to top
+        quickmix_stations = []
+        for i, station in enumerate(station_list.copy()):
+            if station.is_quickmix:
+                quickmix_stations = station.quickmix_stations
+                if not station.name.endswith(" (marked with *)"):
+                    station.name += " (marked with *)"
+                station_list.insert(0, station_list.pop(i))
+                break
+
+        # Mark QuickMix stations
+        for station in station_list:
+            if station.id in quickmix_stations and not station.name.endswith("*"):
+                station.name += "*"
+
+        return station_list
 
 
 class StationCache(LRUCache):

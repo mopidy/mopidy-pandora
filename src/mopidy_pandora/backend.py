@@ -43,10 +43,10 @@ class PandoraBackend(
         self.api = MopidySettingsDictBuilder(
             settings, client_class=MopidyAPIClient
         ).build()
-        self.session = PandoraSession(self.api)
-        self.library = PandoraLibraryProvider(
-            backend=self, sort_order=self.config.get("sort_order")
+        self.session = PandoraSession(
+            self.api, sort_order=self.config.get("sort_order")
         )
+        self.library = PandoraLibraryProvider(backend=self)
         self.playback = PandoraPlaybackProvider(audio, self)
 
     def on_start(self):

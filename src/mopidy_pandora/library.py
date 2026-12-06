@@ -35,10 +35,6 @@ class PandoraLibraryProvider(backend.LibraryProvider):
         name=GENRE_DIR_NAME, uri=PandoraUri("genres").uri
     )
 
-    def __init__(self, backend, sort_order):
-        super().__init__(backend)
-        self.sort_order = sort_order.lower()
-
     @override
     def browse(self, uri):
         self.backend.session.reset_skip_limits()
@@ -170,33 +166,12 @@ class PandoraLibraryProvider(backend.LibraryProvider):
             result[uri] = [models.Image(uri=u) for u in image_uris]
         return result
 
-    def _formatted_station_list(self, station_list):
-        # Find QuickMix stations and move QuickMix to top
-        quickmix_stations = []
-        for i, station in enumerate(station_list.copy()):
-            if station.is_quickmix:
-                quickmix_stations = station.quickmix_stations
-                if not station.name.endswith(" (marked with *)"):
-                    station.name += " (marked with *)"
-                station_list.insert(0, station_list.pop(i))
-                break
-
-        # Mark QuickMix stations
-        for station in station_list:
-            if station.id in quickmix_stations and not station.name.endswith("*"):
-                station.name += "*"
-
-        return station_list
-
     def _browse_stations(self):
         station_directories = []
 
-        stations = self.backend.api.get_station_list()
+        stations = self.backend.session.get_station_list()
         if stations:
-            if self.sort_order == "a-z":
-                stations.sort(key=lambda x: x.name, reverse=False)
-
-            for station in self._formatted_station_list(stations):
+            for station in stations:
                 # As of version 5 of the Pandora API, station IDs and tokens
                 # are always equivalent. We're using this assumption as we
                 # don't have the station token available for deleting the
