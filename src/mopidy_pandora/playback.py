@@ -47,7 +47,7 @@ class PandoraPlaybackProvider(backend.PlaybackProvider):
         :return: True if the track is playable, False otherwise.
         """
         try:
-            pandora_track = self.backend.library.lookup_pandora_track(track.uri)
+            pandora_track = self.backend.session.lookup_track(track.uri)
             if pandora_track.get_is_playable():
                 # Success, reset track skip counter.
                 self._consecutive_track_skips = 0
@@ -110,7 +110,7 @@ class PandoraPlaybackProvider(backend.PlaybackProvider):
         self._consecutive_track_skips = 0
 
     def translate_uri(self, uri):
-        return self.backend.library.lookup_pandora_track(uri).audio_url
+        return self.backend.session.lookup_track(uri).audio_url
 
     def _trigger_track_changing(self, track):
         listener.PandoraPlaybackListener.send("track_changing", track=track)

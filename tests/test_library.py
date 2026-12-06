@@ -8,11 +8,8 @@ from pandora.client import APIClient
 from pandora.models.station import Station, StationList
 
 from mopidy_pandora.client import MopidyAPIClient
-from mopidy_pandora.library import (
-    PandoraLibraryProvider,
-    StationCacheItem,
-    TrackCacheItem,
-)
+from mopidy_pandora.library import PandoraLibraryProvider
+from mopidy_pandora.session import StationCacheItem, TrackCacheItem
 from mopidy_pandora.uri import GenreUri, PandoraUri, PlaylistItemUri, StationUri
 from tests import conftest
 
@@ -24,7 +21,7 @@ def test_get_images_for_ad_without_images(config, ad_item_mock):
         f"pandora:ad:{conftest.MOCK_STATION_ID}:{conftest.MOCK_TRACK_AD_TOKEN}"
     )
     ad_item_mock.image_url = None
-    backend.library.pandora_track_cache[ad_uri.uri] = TrackCacheItem(
+    backend.session.track_cache[ad_uri.uri] = TrackCacheItem(
         mock.Mock(spec=models.Ref.track), ad_item_mock
     )
     results = backend.library.get_images([ad_uri.uri])
@@ -37,7 +34,7 @@ def test_get_images_for_ad_with_images(config, ad_item_mock):
     ad_uri = PandoraUri.factory(
         f"pandora:ad:{conftest.MOCK_STATION_ID}:{conftest.MOCK_TRACK_AD_TOKEN}"
     )
-    backend.library.pandora_track_cache[ad_uri.uri] = TrackCacheItem(
+    backend.session.track_cache[ad_uri.uri] = TrackCacheItem(
         mock.Mock(spec=models.Ref.track), ad_item_mock
     )
     results = backend.library.get_images([ad_uri.uri])
@@ -68,7 +65,7 @@ def test_get_images_for_track_without_images(config, playlist_item_mock):
 
     track_uri = PandoraUri.factory("pandora:track:mock_id:mock_token")
     playlist_item_mock.album_art_url = None
-    backend.library.pandora_track_cache[track_uri.uri] = TrackCacheItem(
+    backend.session.track_cache[track_uri.uri] = TrackCacheItem(
         mock.Mock(spec=models.Ref.track), playlist_item_mock
     )
     results = backend.library.get_images([track_uri.uri])
@@ -79,7 +76,7 @@ def test_get_images_for_track_with_images(config, playlist_item_mock):
     backend = conftest.get_backend(config)
 
     track_uri = PandoraUri.factory("pandora:track:mock_id:mock_token")
-    backend.library.pandora_track_cache[track_uri.uri] = TrackCacheItem(
+    backend.session.track_cache[track_uri.uri] = TrackCacheItem(
         mock.Mock(spec=models.Ref.track), playlist_item_mock
     )
     results = backend.library.get_images([track_uri.uri])
@@ -109,56 +106,6 @@ def test_get_images_for_stations(config, station_result_mock):
     )
 
 
-def test_get_next_pandora_track_fetches_track(config, playlist_item_mock):
-    backend = conftest.get_backend(config)
-
-    station_mock = mock.Mock(spec=Station)
-    station_mock.id = "id_token_mock"
-    backend.library.pandora_station_cache[station_mock.id] = StationCacheItem(
-        station_mock, iter([playlist_item_mock])
-    )
-
-    ref = backend.library.get_next_pandora_track("id_token_mock")
-    assert ref.uri == PandoraUri.factory(playlist_item_mock).uri
-    assert backend.library.pandora_track_cache[ref.uri].ref == ref
-    assert backend.library.pandora_track_cache[ref.uri].track == playlist_item_mock
-
-
-def test_get_next_pandora_track_handles_no_more_tracks_available(config, caplog):
-    backend = conftest.get_backend(config)
-
-    station_mock = mock.Mock(spec=Station)
-    station_mock.id = "id_token_mock"
-    backend.library.pandora_station_cache[station_mock.id] = StationCacheItem(
-        station_mock, iter([])
-    )
-
-    track = backend.library.get_next_pandora_track("id_token_mock")
-    assert track is None
-    assert "Error retrieving next Pandora track." in caplog.text
-
-
-def test_get_next_pandora_track_renames_advertisements(
-    config, get_station_mock_return_value, playlist_mock
-):
-    with (
-        mock.patch.object(
-            MopidyAPIClient,
-            "get_station",
-            return_value=get_station_mock_return_value,
-        ),
-        mock.patch.object(Station, "get_playlist", mock.Mock()) as get_playlist_mock,
-    ):
-        backend = conftest.get_backend(config)
-
-        playlist = playlist_mock
-        playlist.pop(0)
-        get_playlist_mock.return_value = iter(playlist)
-
-        track = backend.library.get_next_pandora_track(get_station_mock_return_value.id)
-        assert track.name == "Advertisement"
-
-
 def test_lookup_of_invalid_uri(config):
     backend = conftest.get_backend(config)
 
@@ -180,7 +127,7 @@ def test_lookup_of_ad_uri(config, ad_item_mock):
     backend = conftest.get_backend(config)
 
     track_uri = PlaylistItemUri._from_track(ad_item_mock)
-    backend.library.pandora_track_cache[track_uri.uri] = TrackCacheItem(
+    backend.session.track_cache[track_uri.uri] = TrackCacheItem(
         mock.Mock(spec=models.Ref.track), ad_item_mock
     )
 
@@ -198,7 +145,7 @@ def test_lookup_of_ad_uri_defaults_missing_values(config, ad_item_mock):
     ad_item_mock.company_name = None
 
     track_uri = PlaylistItemUri._from_track(ad_item_mock)
-    backend.library.pandora_track_cache[track_uri.uri] = TrackCacheItem(
+    backend.session.track_cache[track_uri.uri] = TrackCacheItem(
         mock.Mock(spec=models.Ref.track), ad_item_mock
     )
 
@@ -243,12 +190,12 @@ def test_lookup_of_search_uri(
         backend = conftest.get_backend(config)
 
         get_station_mock_return_value.id = conftest.MOCK_STATION_ID
-        backend.library.pandora_station_cache[get_station_mock_return_value.id] = (
+        backend.session.station_cache[get_station_mock_return_value.id] = (
             StationCacheItem(station_result_mock["result"], iter([playlist_item_mock]))
         )
 
         track_uri = PlaylistItemUri._from_track(playlist_item_mock)
-        backend.library.pandora_track_cache[track_uri.uri] = TrackCacheItem(
+        backend.session.track_cache[track_uri.uri] = TrackCacheItem(
             mock.Mock(spec=models.Ref.track), playlist_item_mock
         )
 
@@ -291,7 +238,7 @@ def test_lookup_of_track_uri(config, playlist_item_mock):
     backend = conftest.get_backend(config)
 
     track_uri = PlaylistItemUri._from_track(playlist_item_mock)
-    backend.library.pandora_track_cache[track_uri.uri] = TrackCacheItem(
+    backend.session.track_cache[track_uri.uri] = TrackCacheItem(
         mock.Mock(spec=models.Ref.track), playlist_item_mock
     )
 
@@ -308,7 +255,7 @@ def test_lookup_of_track_that_does_not_specify_bitrate(config, playlist_item_moc
 
     playlist_item_mock.bitrate = None
     track_uri = PlaylistItemUri._from_track(playlist_item_mock)
-    backend.library.pandora_track_cache[track_uri.uri] = TrackCacheItem(
+    backend.session.track_cache[track_uri.uri] = TrackCacheItem(
         mock.Mock(spec=models.Ref.track), playlist_item_mock
     )
 
@@ -333,7 +280,7 @@ def test_lookup_overrides_album_and_artist_uris(config, playlist_item_mock):
     backend = conftest.get_backend(config)
 
     track_uri = PlaylistItemUri._from_track(playlist_item_mock)
-    backend.library.pandora_track_cache[track_uri.uri] = TrackCacheItem(
+    backend.session.track_cache[track_uri.uri] = TrackCacheItem(
         mock.Mock(spec=models.Ref.track), playlist_item_mock
     )
 
@@ -619,12 +566,12 @@ def test_refresh_station_directory(config):
 
     station_mock = mock.Mock(spec=Station)
     station_mock.id = "id_token_mock"
-    backend.library.pandora_station_cache[station_mock.id] = StationCacheItem(
+    backend.session.station_cache[station_mock.id] = StationCacheItem(
         station_mock, iter([])
     )
 
     backend.library.refresh("pandora:station:id_token_mock:id_token_mock")
-    assert backend.library.pandora_station_cache.currsize == 0
+    assert backend.session.station_cache.currsize == 0
     assert not backend.api.get_station_list.called
     assert not backend.api.get_genre_stations.called
 
@@ -635,7 +582,7 @@ def test_refresh_station_directory_not_in_cache_handles_key_error(config):
     backend.api.get_genre_stations = mock.Mock()
 
     backend.library.refresh("pandora:station:id_token_mock:id_token_mock")
-    assert backend.library.pandora_station_cache.currsize == 0
+    assert backend.session.station_cache.currsize == 0
     assert not backend.api.get_station_list.called
     assert not backend.api.get_genre_stations.called
 

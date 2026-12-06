@@ -10,6 +10,7 @@ from mopidy_pandora import listener, utils
 from mopidy_pandora.client import MopidyAPIClient, MopidySettingsDictBuilder
 from mopidy_pandora.library import PandoraLibraryProvider
 from mopidy_pandora.playback import PandoraPlaybackProvider
+from mopidy_pandora.session import PandoraSession
 from mopidy_pandora.uri import PandoraUri
 
 logger = logging.getLogger(__name__)
@@ -42,6 +43,7 @@ class PandoraBackend(
         self.api = MopidySettingsDictBuilder(
             settings, client_class=MopidyAPIClient
         ).build()
+        self.session = PandoraSession(self.api)
         self.library = PandoraLibraryProvider(
             backend=self, sort_order=self.config.get("sort_order")
         )
@@ -55,7 +57,7 @@ class PandoraBackend(
 
     def prepare_next_track(self, station_id, auto_play=False):
         self._trigger_next_track_available(
-            self.library.get_next_pandora_track(station_id), auto_play
+            self.session.get_next_track(station_id), auto_play
         )
 
     def event_triggered(self, track_uri, pandora_event):
@@ -72,7 +74,7 @@ class PandoraBackend(
             else:
                 logger.info(
                     f"Triggering event {pandora_event!r} for Pandora song: "
-                    f"{self.library.lookup_pandora_track(track_uri).song_name!r}"
+                    f"{self.session.lookup_track(track_uri).song_name!r}"
                 )
             func(track_uri)
             self._trigger_event_processed(track_uri, pandora_event)

@@ -2,12 +2,9 @@ from __future__ import annotations
 
 import contextlib
 import logging
-import re
-from typing import TYPE_CHECKING, Any, NamedTuple, override
+from typing import TYPE_CHECKING, override
 
-from cachetools import LRUCache
 from mopidy import backend, models
-from pydora.utils import iterate_forever
 
 from mopidy_pandora.uri import (
     AdItemUri,
@@ -23,16 +20,6 @@ if TYPE_CHECKING:
     from mopidy_pandora.backend import PandoraBackend
 
 logger = logging.getLogger(__name__)
-
-
-class StationCacheItem(NamedTuple):
-    station: Any
-    iter: Any
-
-
-class TrackCacheItem(NamedTuple):
-    ref: models.Ref
-    track: models.Track
 
 
 class PandoraLibraryProvider(backend.LibraryProvider):
@@ -51,9 +38,6 @@ class PandoraLibraryProvider(backend.LibraryProvider):
     def __init__(self, backend, sort_order):
         super().__init__(backend)
         self.sort_order = sort_order.lower()
-
-        self.pandora_station_cache = StationCache(self, maxsize=5)
-        self.pandora_track_cache = LRUCache(maxsize=10)
 
     @override
     def browse(self, uri):
@@ -81,7 +65,9 @@ class PandoraLibraryProvider(backend.LibraryProvider):
         logger.info(f"Looking up Pandora {pandora_uri.uri_type} {pandora_uri.uri}...")
         if isinstance(pandora_uri, SearchUri):
             # Create the station first so that it can be browsed.
-            station_uri = self._create_station_for_token(pandora_uri.token)
+            station_uri = self.backend.session.create_station_for_token(
+                pandora_uri.token
+            )
             track = self._browse_tracks(station_uri.uri)[0]
 
             # Recursive call to look up first track in station that was searched for.
@@ -93,7 +79,7 @@ class PandoraLibraryProvider(backend.LibraryProvider):
 
         if isinstance(pandora_uri, TrackUri):
             try:
-                track = self.lookup_pandora_track(uri)
+                track = self.backend.session.lookup_track(uri)
             except KeyError:
                 logger.exception(f"Failed to lookup Pandora URI '{uri}'.")
                 return []
@@ -155,7 +141,7 @@ class PandoraLibraryProvider(backend.LibraryProvider):
                 )
 
                 if isinstance(pandora_uri, (AdItemUri, TrackUri)):
-                    track = self.lookup_pandora_track(uri)
+                    track = self.backend.session.lookup_track(uri)
                     if track.is_ad is True:
                         image_uri = track.image_url
                     else:
@@ -229,13 +215,7 @@ class PandoraLibraryProvider(backend.LibraryProvider):
 
     def _browse_tracks(self, uri):
         pandora_uri = PandoraUri.factory(uri)
-        return [self.get_next_pandora_track(pandora_uri.station_id)]
-
-    def _create_station_for_token(self, token):
-        new_station = self.backend.api.create_station(search_token=token)
-
-        self.refresh()
-        return PandoraUri.factory(new_station)
+        return [self.backend.session.get_next_track(pandora_uri.station_id)]
 
     def _browse_genre_categories(self):
         return [
@@ -251,27 +231,6 @@ class PandoraLibraryProvider(backend.LibraryProvider):
             ]
         ]
 
-    def lookup_pandora_track(self, uri):
-        return self.pandora_track_cache[uri].track
-
-    def get_next_pandora_track(self, station_id):
-        try:
-            station_iter = self.pandora_station_cache[station_id].iter
-            track = next(station_iter)
-        except Exception:
-            logger.exception("Error retrieving next Pandora track.")
-            return None
-
-        track_uri = PandoraUri.factory(track)
-        if isinstance(track_uri, AdItemUri):
-            track_name = "Advertisement"
-        else:
-            track_name = track.song_name
-
-        ref = models.Ref.track(name=track_name, uri=track_uri.uri)
-        self.pandora_track_cache[track_uri.uri] = TrackCacheItem(ref, track)
-        return ref
-
     @override
     def refresh(self, uri=None):
         if not uri or uri == self.root_directory.uri:
@@ -282,7 +241,7 @@ class PandoraLibraryProvider(backend.LibraryProvider):
             pandora_uri = PandoraUri.factory(uri)
             if isinstance(pandora_uri, StationUri):
                 with contextlib.suppress(KeyError):
-                    self.pandora_station_cache.pop(pandora_uri.station_id)
+                    self.backend.session.station_cache.pop(pandora_uri.station_id)
             else:
                 msg = (
                     "Unexpected URI type to perform refresh of "
@@ -344,23 +303,3 @@ class PandoraLibraryProvider(backend.LibraryProvider):
                 val for val in vals if field in ("any", "artist", "track_name")
             )
         return " ".join(search_text)
-
-
-class StationCache(LRUCache):
-    def __init__(self, library, maxsize, getsizeof=None):
-        super().__init__(maxsize, getsizeof=getsizeof)
-        self.library = library
-
-    def __missing__(self, key):
-        station_id = key
-        if re.match("^([SRCG])", station_id):
-            pandora_uri = self.library._create_station_for_token(station_id)  # noqa: SLF001
-            station_id = pandora_uri.station_id
-
-        station = self.library.backend.api.get_station(station_id)
-        station_iter = iterate_forever(station.get_playlist)
-
-        item = StationCacheItem(station, station_iter)
-        self[station_id] = item
-
-        return item
