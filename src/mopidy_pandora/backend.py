@@ -101,8 +101,9 @@ class PandoraBackend(
 
     def delete_station(self, track_uri):
         r = self.api.delete_station(PandoraUri.factory(track_uri).station_id)
-        self.library.refresh()
-        self.library.browse(self.library.root_directory.uri)
+        self.session.refresh_station_list()
+        self.session.reset_skip_limits()
+        self.session.get_station_list()
         return r
 
     def _trigger_next_track_available(self, track, auto_play=False):

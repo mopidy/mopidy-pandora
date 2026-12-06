@@ -101,8 +101,7 @@ def test_process_event_calls_method(config, caplog):
             "delete_station",
         ]:
             if event == "delete_station":
-                backend.library.refresh = mock.Mock()
-                backend.library.browse = mock.Mock()
+                backend.session = mock.Mock()
 
             backend.process_event(uri_mock, event)
 
@@ -112,6 +111,21 @@ def test_process_event_calls_method(config, caplog):
             backend._trigger_event_processed.reset_mock()
 
             assert f"Triggering event '{event}'" in caplog.text
+
+
+def test_delete_station_refreshes_and_loads_the_station_list(config):
+    backend = get_backend(config)
+    backend.api.delete_station = mock.Mock()
+    backend.session = mock.Mock()
+
+    backend.delete_station("pandora:station:id_token_mock:id_token_mock")
+
+    backend.api.delete_station.assert_called_once_with("id_token_mock")
+    assert backend.session.mock_calls == [
+        mock.call.refresh_station_list(),
+        mock.call.reset_skip_limits(),
+        mock.call.get_station_list(),
+    ]
 
 
 def test_process_event_handles_pandora_exception(config, caplog):
