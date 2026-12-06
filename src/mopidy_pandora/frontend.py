@@ -280,7 +280,7 @@ class EventMonitorFrontend(
         super().__init__()
         self.core = core
         self.event_sequences = []
-        self.sequence_match_results = None
+        self.sequence_match_results = PriorityQueue(maxsize=4)
         self._track_changed_marker = None
         self._monitor_lock = threading.Lock()
 
@@ -292,7 +292,6 @@ class EventMonitorFrontend(
             return
 
         interval = float(self.config["double_click_interval"])
-        self.sequence_match_results = PriorityQueue(maxsize=4)
 
         self.event_sequences.append(
             EventSequence(
