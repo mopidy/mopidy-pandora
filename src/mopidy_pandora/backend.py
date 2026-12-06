@@ -1,7 +1,9 @@
 import logging
+from typing import ClassVar
 
 import pykka
 from mopidy import backend, core
+from mopidy.types import UriScheme
 from pandora.errors import PandoraException
 
 from mopidy_pandora import listener, utils
@@ -20,6 +22,8 @@ class PandoraBackend(
     listener.PandoraFrontendListener,
     listener.EventMonitorListener,
 ):
+    uri_schemes: ClassVar[list[UriScheme]] = [UriScheme(PandoraUri.SCHEME)]
+
     def __init__(self, config, audio):
         super().__init__()
         self.config = config["pandora"]
@@ -42,7 +46,6 @@ class PandoraBackend(
             backend=self, sort_order=self.config.get("sort_order")
         )
         self.playback = PandoraPlaybackProvider(audio, self)
-        self.uri_schemes = [PandoraUri.SCHEME]
 
     def on_start(self):
         self.api.login(self.config["username"], self.config["password"])
