@@ -413,10 +413,10 @@ def test_browse_resets_skip_limits(config, get_station_list_return_value_mock):
         return_value=get_station_list_return_value_mock,
     ):
         backend = conftest.get_backend(config)
-        backend.playback._consecutive_track_skips = 5
+        backend.session.consecutive_track_skips = 5
         backend.library.browse(backend.library.root_directory.uri)
 
-        assert backend.playback._consecutive_track_skips == 0
+        assert backend.session.consecutive_track_skips == 0
 
 
 def test_browse_genre_category(config, get_genre_stations_return_value_mock):

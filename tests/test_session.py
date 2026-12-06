@@ -56,3 +56,12 @@ def test_get_next_track_renames_advertisements(
 
         track = backend.session.get_next_track(get_station_mock_return_value.id)
         assert track.name == "Advertisement"
+
+
+def test_reset_skip_limits(config):
+    backend = conftest.get_backend(config)
+    backend.session.consecutive_track_skips = 3
+
+    backend.session.reset_skip_limits()
+
+    assert backend.session.consecutive_track_skips == 0

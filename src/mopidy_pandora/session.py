@@ -34,6 +34,14 @@ class PandoraSession:
         self.station_cache = StationCache(self, maxsize=5)
         self.track_cache = LRUCache(maxsize=10)
 
+        # TODO: It shouldn't be necessary to keep track of the number of tracks
+        # that have been skipped in the player anymore once
+        # https://github.com/mopidy/mopidy/issues/1221 has been fixed.
+        self.consecutive_track_skips = 0
+
+    def reset_skip_limits(self):
+        self.consecutive_track_skips = 0
+
     def lookup_track(self, uri):
         return self.track_cache[uri].track
 

@@ -177,10 +177,10 @@ def test_change_track_resets_skips_on_success(provider, playlist_item_mock):
     ):
         track = PandoraUri.factory(playlist_item_mock)
 
-        provider._consecutive_track_skips = 1
+        provider.backend.session.consecutive_track_skips = 1
 
         assert provider.change_track(track) is True
-        assert provider._consecutive_track_skips == 0
+        assert provider.backend.session.consecutive_track_skips == 0
 
 
 def test_change_track_triggers_event_on_success(provider, playlist_item_mock):

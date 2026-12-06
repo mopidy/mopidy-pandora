@@ -23,11 +23,6 @@ class PandoraPlaybackProvider(backend.PlaybackProvider):
     def __init__(self, audio, backend):
         super().__init__(audio, backend)
 
-        # TODO: It shouldn't be necessary to keep track of the number of tracks
-        # that have been skipped in the player anymore once
-        # https://github.com/mopidy/mopidy/issues/1221 has been fixed.
-        self._consecutive_track_skips = 0
-
         # TODO: add gapless playback when it is supported in Mopidy > 1.1
         # self.audio.set_about_to_finish_callback(self.callback)  # noqa: ERA001
 
@@ -50,7 +45,7 @@ class PandoraPlaybackProvider(backend.PlaybackProvider):
             pandora_track = self.backend.session.lookup_track(track.uri)
             if pandora_track.get_is_playable():
                 # Success, reset track skip counter.
-                self._consecutive_track_skips = 0
+                self.backend.session.consecutive_track_skips = 0
             else:
                 msg = f"Track with URI '{track.uri}' is not playable."
                 raise UnplayableError(msg)  # noqa: TRY301
@@ -61,7 +56,7 @@ class PandoraPlaybackProvider(backend.PlaybackProvider):
             UnplayableError,
         ) as exc:
             # Track is not playable.
-            self._consecutive_track_skips += 1
+            self.backend.session.consecutive_track_skips += 1
             self.check_skip_limit()
             self._trigger_track_unplayable(track)
             msg = f"Error changing Pandora track: {track}, ({exc})"
@@ -101,13 +96,10 @@ class PandoraPlaybackProvider(backend.PlaybackProvider):
             return False
 
     def check_skip_limit(self):
-        if self._consecutive_track_skips >= self.SKIP_LIMIT:
+        if self.backend.session.consecutive_track_skips >= self.SKIP_LIMIT:
             self._trigger_skip_limit_exceeded()
             msg = f"Maximum track skip limit ({self.SKIP_LIMIT}) exceeded."
             raise MaxSkipLimitExceededError(msg)
-
-    def reset_skip_limits(self):
-        self._consecutive_track_skips = 0
 
     def translate_uri(self, uri):
         return self.backend.session.lookup_track(uri).audio_url

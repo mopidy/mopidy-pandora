@@ -41,7 +41,7 @@ class PandoraLibraryProvider(backend.LibraryProvider):
 
     @override
     def browse(self, uri):
-        self.backend.playback.reset_skip_limits()
+        self.backend.session.reset_skip_limits()
 
         if uri == self.root_directory.uri:
             return self._browse_stations()
