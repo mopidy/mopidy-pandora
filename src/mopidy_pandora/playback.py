@@ -1,4 +1,7 @@
+from __future__ import annotations
+
 import logging
+from typing import TYPE_CHECKING
 
 import requests
 from mopidy import backend
@@ -6,10 +9,15 @@ from mopidy import backend
 from mopidy_pandora import listener
 from mopidy_pandora.uri import PandoraUri, StationUri
 
+if TYPE_CHECKING:
+    from mopidy_pandora.backend import PandoraBackend
+
 logger = logging.getLogger(__name__)
 
 
 class PandoraPlaybackProvider(backend.PlaybackProvider):
+    backend: PandoraBackend
+
     SKIP_LIMIT = 5
 
     def __init__(self, audio, backend):

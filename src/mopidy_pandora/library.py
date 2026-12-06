@@ -1,7 +1,9 @@
+from __future__ import annotations
+
 import contextlib
 import logging
 import re
-from typing import Any, NamedTuple, override
+from typing import TYPE_CHECKING, Any, NamedTuple, override
 
 from cachetools import LRUCache
 from mopidy import backend, models
@@ -16,6 +18,9 @@ from mopidy_pandora.uri import (
     StationUri,
     TrackUri,
 )
+
+if TYPE_CHECKING:
+    from mopidy_pandora.backend import PandoraBackend
 
 logger = logging.getLogger(__name__)
 
@@ -33,6 +38,8 @@ class TrackCacheItem(NamedTuple):
 class PandoraLibraryProvider(backend.LibraryProvider):
     ROOT_DIR_NAME = "Pandora"
     GENRE_DIR_NAME = "Browse Genres"
+
+    backend: PandoraBackend
 
     root_directory = models.Ref.directory(
         name=ROOT_DIR_NAME, uri=PandoraUri("directory").uri
