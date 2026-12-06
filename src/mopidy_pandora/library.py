@@ -87,8 +87,9 @@ class PandoraLibraryProvider(backend.LibraryProvider):
             # Recursive call to look up first track in station that was searched for.
             return self.lookup(track.uri)
 
-        track_kwargs = {"uri": uri}
-        (album_kwargs, artist_kwargs) = {}, {}
+        name = None
+        length = None
+        bitrate = None
 
         if isinstance(pandora_uri, TrackUri):
             try:
@@ -98,28 +99,28 @@ class PandoraLibraryProvider(backend.LibraryProvider):
                 return []
             else:
                 if isinstance(pandora_uri, AdItemUri):
-                    track_kwargs["name"] = "Advertisement"
+                    name = "Advertisement"
 
                     if not track.title:
                         track.title = "(Title not specified)"
-                    artist_kwargs["name"] = track.title
+                    artist_name = track.title
 
                     if not track.company_name:
                         track.company_name = "(Company name not specified)"
-                    album_kwargs["name"] = track.company_name
+                    album_name = track.company_name
                 else:
-                    track_kwargs["name"] = track.song_name
-                    track_kwargs["length"] = track.track_length * 1000
+                    name = track.song_name
+                    length = track.track_length * 1000
                     with contextlib.suppress(TypeError):
                         # If bitrate not specified for this stream, ignore.
-                        track_kwargs["bitrate"] = int(track.bitrate)
-                    artist_kwargs["name"] = track.artist_name
-                    album_kwargs["name"] = track.album_name
+                        bitrate = int(track.bitrate)
+                    artist_name = track.artist_name
+                    album_name = track.album_name
         elif isinstance(pandora_uri, StationUri):
             station = self.backend.api.get_station(pandora_uri.station_id)
-            track_kwargs["name"] = station.name
-            artist_kwargs["name"] = "Pandora Station"
-            album_kwargs["name"] = ", ".join(station.genre)
+            name = station.name
+            artist_name = "Pandora Station"
+            album_name = ", ".join(station.genre)
         else:
             msg = (
                 "Unexpected type to perform Pandora track lookup: "
@@ -127,15 +128,17 @@ class PandoraLibraryProvider(backend.LibraryProvider):
             )
             raise TypeError(msg)
 
-        artist_kwargs["uri"] = (
-            uri  # Artist lookups should just point back to the track itself.
-        )
-        track_kwargs["artists"] = [models.Artist(**artist_kwargs)]
-        album_kwargs["uri"] = (
-            uri  # Album lookups should just point back to the track itself.
-        )
-        track_kwargs["album"] = models.Album(**album_kwargs)
-        return [models.Track(**track_kwargs)]
+        return [
+            models.Track(
+                uri=uri,
+                name=name,
+                length=length,
+                bitrate=bitrate,
+                # Artist and album lookups point back to the track itself.
+                artists=[models.Artist(uri=uri, name=artist_name)],
+                album=models.Album(uri=uri, name=album_name),
+            )
+        ]
 
     @override
     def get_images(self, uris):
