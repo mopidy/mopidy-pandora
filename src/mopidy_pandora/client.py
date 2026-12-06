@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import logging
 import time
 
@@ -15,6 +17,8 @@ logger = logging.getLogger(__name__)
 
 
 class MopidySettingsDictBuilder(SettingsDictBuilder):
+    client_class: type[MopidyAPIClient]
+
     def build_from_settings_dict(self, settings):
         enc = Encryptor(settings["DECRYPTION_KEY"], settings["ENCRYPTION_KEY"])
 
