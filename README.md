@@ -7,16 +7,12 @@
 [Mopidy](https://mopidy.com/) extension for playing music from [Pandora](https://pandora.com/).
 
 
-## Maintainer wanted
+## Testers wanted
 
-I no longer have access to the Pandora music service in the region that I live,
-which has made maintaining this project impossible. mopidy-pandora is looking
-for a new maintainer, preferably someone who is familiar with the codebase,
-familiar with Python development, and uses the paid Pandora subscription service
-on a regular basis.
-
-If you're interested, please take a look at the code base and work on submitting
-a pull request or two to show you understand how everything works together.
+The Mopidy core developers cannot test this extension, because they do not have
+access to Pandora. If you have a Pandora account, you can help: test new
+releases and pull requests, and report the results in the
+[issue tracker](https://github.com/mopidy/mopidy-pandora/issues).
 
 
 ## Features
@@ -241,5 +237,5 @@ build and publish the release to
 
 - Original author: [Andrew Wason](https://github.com/rectalogic)
 - Previous maintainer: [John Cass](https://github.com/jcass77)
-- Current maintainer: None. Maintainer wanted, see section above.
+- Current maintainer: [Mopidy core developers](https://docs.mopidy.com/latest/about/maintainers/)
 - [Contributors](https://github.com/mopidy/mopidy-pandora/graphs/contributors)
