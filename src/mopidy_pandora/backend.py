@@ -25,7 +25,7 @@ class PandoraBackend(
 ):
     uri_schemes: ClassVar[list[UriScheme]] = [UriScheme(PandoraUri.SCHEME)]
 
-    def __init__(self, config, audio):
+    def __init__(self, config):
         super().__init__()
         self.config = config["pandora"]
         settings = {
@@ -47,7 +47,7 @@ class PandoraBackend(
             self.api, sort_order=self.config.get("sort_order")
         )
         self.library = PandoraLibraryProvider(backend=self)
-        self.playback = PandoraPlaybackProvider(audio, self)
+        self.playback = PandoraPlaybackProvider(backend=self)
 
     def on_start(self):
         self.api.login(self.config["username"], self.config["password"])
