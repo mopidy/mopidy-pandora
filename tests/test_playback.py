@@ -1,7 +1,7 @@
 from unittest import mock
 
 import pytest
-from mopidy import audio, models
+from mopidy import backend, models
 from pandora.models.playlist import PlaylistItem
 from pandora.transport import APITransport
 
@@ -15,15 +15,8 @@ from . import conftest
 
 
 @pytest.fixture
-def audio_mock():
-    return mock.Mock(spec=audio.Audio)
-
-
-@pytest.fixture
-def provider(audio_mock, config):
-    return playback.PandoraPlaybackProvider(
-        audio=audio_mock, backend=conftest.get_backend(config)
-    )
+def provider(config):
+    return playback.PandoraPlaybackProvider(backend=conftest.get_backend(config))
 
 
 @pytest.fixture(scope="session")
@@ -174,6 +167,7 @@ def test_change_track_resets_skips_on_success(provider, playlist_item_mock):
             return_value=playlist_item_mock,
         ),
         mock.patch.object(PlaylistItem, "get_is_playable", return_value=True),
+        mock.patch.object(backend.PlaybackProvider, "change_track", return_value=True),
     ):
         track = PandoraUri.factory(playlist_item_mock)
 
@@ -191,6 +185,7 @@ def test_change_track_triggers_event_on_success(provider, playlist_item_mock):
             return_value=playlist_item_mock,
         ),
         mock.patch.object(PlaylistItem, "get_is_playable", return_value=True),
+        mock.patch.object(backend.PlaybackProvider, "change_track", return_value=True),
     ):
         track = PandoraUri.factory(playlist_item_mock)
 
@@ -210,8 +205,9 @@ def test_translate_uri_returns_audio_url(provider, playlist_item_mock):
 
 
 def test_resume_click_ignored_if_start_of_track(provider):
-    with mock.patch.object(
-        PandoraPlaybackProvider, "get_time_position", return_value=0
+    with (
+        mock.patch.object(PandoraPlaybackProvider, "get_time_position", return_value=0),
+        mock.patch.object(backend.PlaybackProvider, "resume", return_value=True),
     ):
         process_click_mock = mock.PropertyMock()
         provider.process_click = process_click_mock

@@ -20,15 +20,8 @@ class PandoraPlaybackProvider(backend.PlaybackProvider):
 
     SKIP_LIMIT = 5
 
-    def __init__(self, audio, backend):
-        super().__init__(audio, backend)
-
-        # TODO: add gapless playback when it is supported in Mopidy > 1.1
-        # self.audio.set_about_to_finish_callback(self.callback)  # noqa: ERA001
-
-        # def callback(self):
-        # See: https://discourse.mopidy.com/t/784/2
-        # self.audio.set_uri(self.translate_uri(self.get_next_track()))  # noqa: ERA001
+    # TODO: Add gapless playback.
+    # See: https://discourse.mopidy.com/t/784/2
 
     def change_pandora_track(self, track):
         """Attempt to retrieve the Pandora playlist item from the buffer and
